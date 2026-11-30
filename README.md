@@ -167,10 +167,6 @@ NGSI-LD normalized error:
 - **Message:** NGSI-LD normalized attributes must be objects with `type` and `value` or `object`.
 ```
 
-## License
-
-[![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://choosealicense.com/licenses/mit/)
-
 Copyright © 2026 ARTE, ISEL
 
 <p align="center">
