@@ -171,7 +171,7 @@ NGSI-LD normalized error:
 
 [![MIT license](https://img.shields.io/badge/License-MIT-blue.svg)](https://choosealicense.com/licenses/mit/)
 
-Author: ARTE, FIT/ISEL.
+Copyright © 2026 ARTE, ISEL
 
 <p align="center">
 <img src="BARRA_PRR.png" alt="drawing" width="500" length= "100"/>
