@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright © 2026 ARTE, FIT/ISEL
+# Copyright © 2026 ARTE,FIT/ISEL/UPL
 # Permission is hereby granted, free of charge, to any person obtaining a copy of this software 
 # and associated documentation files (the “Software”), to deal in the Software without restriction, 
 # including without limitation the rights to use, copy, modify, merge, publish, distribute, 
@@ -14,13 +14,33 @@
 # DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, 
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# @version 1.0
+# @version 1.1
 
 import argparse
 import json
 import sys
 from pathlib import Path
+from urllib.request import urlopen
 from jsonschema import Draft202012Validator, FormatChecker, exceptions
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
+
+
+# Share downloaded documents across array items and validators to speed up validation in long arrays.
+_schema_resources = {}
+
+
+def retrieve_schema(uri):
+    if uri not in _schema_resources:
+        with urlopen(uri) as response:
+            contents = json.load(response)
+        _schema_resources[uri] = Resource.from_contents(
+            contents, default_specification=DRAFT202012,
+        )
+    return _schema_resources[uri]
+
+
+SCHEMA_REGISTRY = Registry(retrieve=retrieve_schema)
 
 NGSI_LD_CORE_MEMBERS = {"id", "type", "@context"}
 NGSI_LD_PROPERTY_TYPES = {
@@ -117,7 +137,9 @@ def validation_schema(instance, schema):
 
 
 def validate(instance, schema):
-    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    validator = Draft202012Validator(
+        schema, format_checker=FormatChecker(), registry=SCHEMA_REGISTRY,
+    )
     return sorted(
         validator.iter_errors(instance),
         key=lambda e: list(e.absolute_path)
@@ -273,7 +295,7 @@ def markdown_report(
         else:
             message = f"All {instance_count} JSON objects in the array are valid against the schema."
 
-        return f"# JSON Validation Report\n\n✅ **Success:** {message}\n"
+        return f"# JSON Validation Report\n\n **Success:** {message}\n"
 
     lines = ["# JSON Validation Report", ""]
 
@@ -325,8 +347,8 @@ def markdown_report(
     return "\n".join(lines)
 
 
-def xml_validation_report(input_path, schema_path):
-    """Validate an XML document against XSD 1.0 and return report and exit code."""
+def validate_xml(input_path, schema_path):
+    """Validate XML against XSD 1.0 and return structured findings."""
     try:
         from lxml import etree
     except ImportError:
@@ -350,17 +372,26 @@ def xml_validation_report(input_path, schema_path):
         raise ValueError(f"Invalid XML in `{input_path}`: {error}")
 
     if schema.validate(document):
-        return "# XML Validation Report\n\n✅ **Success:** XML is valid against the schema.\n", 0
+        return []
 
-    errors = list(schema.error_log)
+    return [{"location": error.path or "/", "line": error.line,
+             "column": error.column, "rule": error.type_name, "message": error.message}
+            for error in schema.error_log]
+
+
+def xml_validation_report(input_path, schema_path):
+    """Validate an XML document against XSD 1.0 and return report and exit code."""
+    errors = validate_xml(input_path, schema_path)
+    if not errors:
+        return "# XML Validation Report\n\n✅ **Success:** XML is valid against the schema.\n", 0
     lines = ["# XML Validation Report", "", f"## Errors ({len(errors)})", ""]
     for index, error in enumerate(errors, start=1):
         lines.extend([
             f"### Error {index}", "",
-            f"- **Location:** `{error.path or '/'}`",
-            f"- **Line:** {error.line}, **Column:** {error.column}",
-            f"- **Schema rule:** `{error.type_name}`",
-            f"- **Message:** {error.message}", "",
+            f"- **Location:** `{error['location']}`",
+            f"- **Line:** {error['line']}, **Column:** {error['column']}",
+            f"- **Schema rule:** `{error['rule']}`",
+            f"- **Message:** {error['message']}", "",
         ])
     return "\n".join(lines), 1
 

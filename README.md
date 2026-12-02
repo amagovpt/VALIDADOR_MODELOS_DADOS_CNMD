@@ -20,7 +20,7 @@ Python 3 is required.
 Install the `jsonschema` dependency before running the validator:
 
 ```bash
-python3 -m pip install jsonschema
+python3 -m pip install 'jsonschema[format-nongpl]'
 ```
 
 For XML validation, also install `lxml`:
@@ -41,6 +41,7 @@ Example:
 python3 validate.py data/WasteContainerIsle_data.json schemas/WasteContainerIsle.json
 ```
 
+The validator assumes that both data and schemas exists locally.
 By default, the report is printed to the terminal.
 
 ## Validate XML
@@ -115,9 +116,9 @@ Core members such as `id`, `type`, and `@context` are not checked as attributes.
 
 ## Limit NGSI-LD Error Output
 
-For key-values data, the NGSI-LD normalized check can produce many errors. The report is capped at 100 NGSI-LD errors by default.
+For key-values data, the NGSI-LD normalized check can produce many errors. The report is limited to 100 NGSI-LD errors by default.
 
-Change the cap with `--max-normalized-errors`:
+Change the limitation with `--max-normalized-errors`:
 
 ```bash
 python3 validate.py data/arrayWasteContainerIsle_data.json schemas/WasteContainerIsle.json \
@@ -141,7 +142,7 @@ Successful validation:
 ```markdown
 # JSON Validation Report
 
-✅ **Success:** JSON is valid against the schema.
+**Success:** JSON is valid against the schema.
 ```
 
 Validation error:
